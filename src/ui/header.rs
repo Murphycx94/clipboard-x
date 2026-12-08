@@ -1,17 +1,16 @@
-//! The bar at the top: the app's name and its pages (on a phone the
-//! system tab bar has the pages: only the way back from the archive).
+//! The desktop's bar at the top of its frameless panel: the app's name, its
+//! pages and the window's close button, and where the window is dragged.
+//! A phone has the system's header and tab bar instead.
 
 use nsh_base::{theme, tooltip};
 use nsh_core::prelude::*;
 
 use super::icons::{Icon, icon};
-use super::mobile::is_touch;
 use super::state::{AppState, Page};
 use super::update::{button_label, release_hint, updating};
 use super::widgets::{Tone, icon_button, muted, text_button};
 
 pub fn header(state: AppState) -> impl IntoElement {
-    let touch = is_touch();
     view()
         .flex_row()
         .items_center()
@@ -66,15 +65,7 @@ pub fn header(state: AppState) -> impl IntoElement {
                     move || state.release.with(Option::is_some),
                     move || update_button(state),
                 ))
-                .child(when(
-                    move || touch && state.page.get() == Page::Archive,
-                    move || {
-                        icon_button(Icon::Close, "返回历史", muted, move || {
-                            state.page.set(Page::Main)
-                        })
-                    },
-                ))
-                .child(when(move || !touch, move || page_buttons(state))),
+                .child(page_buttons(state)),
         )
 }
 

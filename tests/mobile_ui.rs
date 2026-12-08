@@ -114,7 +114,17 @@ fn a_phone_records_on_return_and_acts_on_long_press() {
     let texts = app.screen().texts();
     assert!(!texts.iter().any(|t| t.contains("Ctrl+Shift")), "{texts:?}");
     assert!(!app.screen().shows("今日历史"), "{texts:?}");
+    assert!(!app.screen().shows("ClipboardX"), "{texts:?}");
     assert!(app.press("label:关闭 (Esc)").is_err());
+
+    // The history's header opens the archive on the system's stack; the
+    // system's back goes back (no back button of the app's).
+    app.press("label:历史归档").unwrap();
+    wait(&mut app, "暂无历史记录");
+    assert!(app.press("label:返回历史").is_err());
+    app.back().unwrap();
+    app.wait_for_gone("暂无历史记录", common::SLOW).unwrap();
+    wait(&mut app, "copied in another app");
 
     // A long press opens the item's actions: favorite it, then delete it.
     // The second sheet offers 取消收藏: the first one's 收藏 took.

@@ -15,11 +15,12 @@ mod update;
 mod vault;
 mod widgets;
 
-use nsh_base::theme;
+use nsh_base::{nav_page, nav_stack, theme};
 use nsh_core::prelude::*;
 
 use crate::services::services;
 
+use state::Tab;
 pub use state::{AppState, Page};
 
 /// The application's root component.
@@ -44,41 +45,88 @@ pub fn App() -> impl IntoElement {
     state.watch_services();
     state.watch_updates();
 
+    let root = view()
+        .flex_1()
+        .bg(move || theme().background)
+        .text_color(move || theme().foreground);
+    let root = if touch {
+        root.child(phone_pages(state)).child(mobile::tab_bar(state))
+    } else {
+        root.child(header::header(state))
+            .child(storage_banner())
+            .child(desktop_pages(state))
+            .child(keys::list_keys(state))
+    };
+    root.child(widgets::toast_layer(state))
+        .child(dialogs::dialogs(state))
+}
+
+fn storage_banner() -> impl IntoElement {
+    when(
+        || services().storage_failure().is_some(),
+        widgets::storage_banner,
+    )
+}
+
+/// The desktop's pages, one at a time under the app's header.
+fn desktop_pages(state: AppState) -> impl IntoElement {
     let page_is = move |page: Page| move || state.page.get() == page;
     view()
         .flex_1()
-        .bg(move || theme().background)
-        .text_color(move || theme().foreground)
-        // Phones: below the status bar.
-        .pt(move || {
-            if touch {
-                Length::from(safe_area().top)
-            } else {
-                Length::from(px(0.0))
-            }
-        })
-        .child(header::header(state))
-        .child(when(
-            || services().storage_failure().is_some(),
-            widgets::storage_banner,
+        .min_h(px(0.0))
+        .child(when(page_is(Page::Main), move || {
+            main_panel::main_panel(state)
+        }))
+        .child(when(page_is(Page::Archive), move || {
+            archive::archive_page(state)
+        }))
+        .child(when(page_is(Page::Settings), move || {
+            settings::settings_page(state)
+        }))
+        .child(when(page_is(Page::Vault), move || vault::vault_page(state)))
+}
+
+/// A phone's pages in the system's navigation stack: the tab's page at the
+/// root under the system header, the archive pushed over the history (the
+/// header's back button, iOS's swipe back and Android's predictive back pop
+/// it).
+fn phone_pages(state: AppState) -> impl IntoElement {
+    let page = move || state.page.get();
+    // What a page shows: below the system header, not under it.
+    let content = || view().flex_1().min_h(px(0.0)).pt_safe_area();
+    let root = nav_page()
+        .key("root")
+        .title(move || mobile::title(page(), state.tab.get()))
+        .header_back_title("历史")
+        .header_right(when(
+            move || page() == Page::Main && state.tab.get() == Tab::History,
+            move || mobile::archive_button(state),
         ))
         .child(
-            view()
-                .flex_1()
-                .min_h(px(0.0))
-                .child(when(page_is(Page::Main), move || {
-                    main_panel::main_panel(state)
-                }))
-                .child(when(page_is(Page::Archive), move || {
-                    archive::archive_page(state)
-                }))
-                .child(when(page_is(Page::Settings), move || {
-                    settings::settings_page(state)
-                }))
-                .child(when(page_is(Page::Vault), move || vault::vault_page(state))),
-        )
-        .child(when(move || !touch, move || keys::list_keys(state)))
-        .child(when(move || touch, move || mobile::tab_bar(state)))
-        .child(widgets::toast_layer(state))
-        .child(dialogs::dialogs(state))
+            content()
+                .child(storage_banner())
+                // The history stays under the archive pushed over it.
+                .child(when(
+                    move || matches!(page(), Page::Main | Page::Archive),
+                    move || main_panel::main_panel(state),
+                ))
+                .child(when(
+                    move || page() == Page::Settings,
+                    move || settings::settings_page(state),
+                ))
+                .child(when(
+                    move || page() == Page::Vault,
+                    move || vault::vault_page(state),
+                )),
+        );
+    nav_stack().flex_1().child(root).child(when(
+        move || page() == Page::Archive,
+        move || {
+            nav_page()
+                .key("archive")
+                .title("历史归档")
+                .on_dismiss(move |_: &()| state.page.set(Page::Main))
+                .child(content().child(archive::archive_page(state)))
+        },
+    ))
 }
