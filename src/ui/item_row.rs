@@ -1,7 +1,7 @@
 //! One clipboard item in a list: its time, its content and its actions
 //! (shown on hover on the desktops; a long press opens them on a phone).
 
-use nsh_base::{context_menu, menu_item, theme};
+use nsh_base::theme;
 use nsh_core::prelude::*;
 
 use crate::model::{ClipboardItem, ContentType, shortcut_label, time_label};
@@ -70,52 +70,79 @@ pub fn item_row(
         .child(content(state, item))
         .child(actions(state, item, copied, hovered));
     if touch {
-        item_menu(state, item, row).into_element()
+        // A long press opens the item's actions; a phone has no hover.
+        row.on_long_press(move || {
+            if let Some(i) = item.get() {
+                show_actions(state, i);
+            }
+        })
+        .into_element()
     } else {
         row.into_element()
     }
 }
 
-/// `row` as the trigger of the item's actions, which a long press opens in
-/// a sheet at the bottom of the screen.
-fn item_menu(
-    state: AppState,
-    item: Memo<Option<ClipboardItem>>,
-    row: impl IntoElement + 'static,
-) -> impl IntoElement {
-    let action = move |label: fn(&ClipboardItem) -> &'static str,
-                       run: fn(AppState, &ClipboardItem)| {
-        menu_item()
-            .px(px(20.0))
-            .py(px(15.0))
-            .on_select(move || {
-                if let Some(i) = item.get() {
-                    run(state, &i);
-                }
-            })
-            .child(
-                text(move || item.with(|i| i.as_ref().map(label).unwrap_or_default()))
-                    .text_base()
-                    .text_color(move || theme().foreground),
-            )
+/// What an action in an item's sheet reports.
+#[derive(Clone, Copy)]
+enum ItemAction {
+    Copy,
+    Note,
+    Favorite,
+    Delete,
+}
+
+impl ItemAction {
+    const ALL: [Self; 4] = [Self::Copy, Self::Note, Self::Favorite, Self::Delete];
+
+    fn id(self) -> &'static str {
+        match self {
+            Self::Copy => "copy",
+            Self::Note => "note",
+            Self::Favorite => "favorite",
+            Self::Delete => "delete",
+        }
+    }
+
+    fn from_id(id: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|a| a.id() == id)
+    }
+
+    fn run(self, state: AppState, item: &ClipboardItem) {
+        match self {
+            Self::Copy => state.copy(item.id, false),
+            Self::Note => state.open_note(item),
+            Self::Favorite => state.toggle_favorite(item),
+            Self::Delete => state.delete(item.id),
+        }
+    }
+}
+
+/// `item`'s actions in the system's action sheet (UIAlertController's
+/// sheet, a list dialog on Android): 删除 in red, 取消 apart.
+fn show_actions(state: AppState, item: ClipboardItem) {
+    let favorite = if item.is_favorite {
+        "取消收藏"
+    } else {
+        "收藏"
     };
-    context_menu()
-        .trigger(row)
-        .popup_class("bg-popover rounded-t-2xl pt-2 pb-8")
-        .backdrop_class("bg-black/30")
-        .child(action(|_| "复制", |s, i| s.copy(i.id, false)))
-        .child(action(|_| "备注", |s, i| s.open_note(i)))
-        .child(action(
-            |i| {
-                if i.is_favorite {
-                    "取消收藏"
-                } else {
-                    "收藏"
+    let answer = nsh_base::alert_dialog()
+        .action(ItemAction::Copy.id(), "复制")
+        .action(ItemAction::Note.id(), "备注")
+        .action(ItemAction::Favorite.id(), favorite)
+        .destructive(ItemAction::Delete.id(), "删除")
+        .cancel("cancel", "取消")
+        .action_sheet()
+        .show();
+    spawn(async move {
+        match answer.await {
+            Ok(r) => {
+                if let Some(action) = r.action.as_deref().and_then(ItemAction::from_id) {
+                    action.run(state, &item);
                 }
-            },
-            |s, i| s.toggle_favorite(i),
-        ))
-        .child(action(|_| "删除", |s, i| s.delete(i.id)))
+            }
+            Err(e) => log::error!("cannot show the item's actions: {e}"),
+        }
+    });
 }
 
 /// The time, and the shortcut of the first nine rows (desktops).

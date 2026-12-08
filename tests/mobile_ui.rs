@@ -6,10 +6,11 @@ use std::time::Duration;
 
 use clipboardx::services::DATA_DIR_ENV;
 use clipboardx::vault::keychain::NO_KEYCHAIN_ENV;
+use nsh_core::DialogButtonStyle;
 use nsh_core::geometry::{Points, Size};
 use nsh_core::platform::{Idiom, Lifecycle, Os};
 use nsh_engine::EngineConfig;
-use nsh_testing::Headless;
+use nsh_testing::{DialogAnswer, Headless};
 
 mod common;
 use common::wait;
@@ -17,7 +18,6 @@ use common::wait;
 const VIEWPORT_HEIGHT: f32 = 900.0;
 const AWAY: Duration = Duration::from_millis(400);
 const LONG_PRESS_TRIES: usize = 3;
-const MENU_WAIT: Duration = Duration::from_secs(3);
 
 fn start_phone() -> Headless {
     let mut config = EngineConfig::new(clipboardx::root());
@@ -48,17 +48,37 @@ fn copy_elsewhere(app: &mut Headless, text: &str) {
     .unwrap();
 }
 
-/// Long-presses `item` until its actions show `action`: a press that lands
-/// while the list redraws (an item just recorded) is dropped, as on a phone.
-fn open_actions(app: &mut Headless, item: &str, action: &str) {
+/// Long-presses `item` until the system's action sheet shows its actions,
+/// then chooses `action`: a press that lands while the list redraws (an
+/// item just recorded) is dropped, as on a phone.
+fn choose_action(app: &mut Headless, item: &str, action: &str) {
+    app.answer_dialogs_myself();
     for _ in 0..LONG_PRESS_TRIES {
         app.long_press(item).unwrap();
-        if app.wait_for_within(action, MENU_WAIT).is_ok() {
-            return;
-        }
+        let Some(sheet) = app.pending_dialog() else {
+            continue;
+        };
+        assert!(sheet.sheet, "{sheet:?}");
+        let role = |text: &str| {
+            sheet
+                .buttons
+                .iter()
+                .find(|b| b.text == text)
+                .map(|b| b.style)
+        };
+        assert_eq!(
+            role("删除"),
+            Some(DialogButtonStyle::Destructive),
+            "{sheet:?}"
+        );
+        assert_eq!(role("取消"), Some(DialogButtonStyle::Cancel), "{sheet:?}");
+        assert!(role(action).is_some(), "no {action:?} in {sheet:?}");
+        app.answer_dialog(DialogAnswer::Press(action.into()))
+            .unwrap();
+        return;
     }
     panic!(
-        "long-pressing {item:?} never showed {action:?}: {:?}",
+        "long-pressing {item:?} never showed its actions: {:?}",
         app.screen().texts()
     );
 }
@@ -97,18 +117,17 @@ fn a_phone_records_on_return_and_acts_on_long_press() {
     assert!(app.press("label:关闭 (Esc)").is_err());
 
     // A long press opens the item's actions: favorite it, then delete it.
-    open_actions(&mut app, "copied in another app", "收藏");
-    app.press("收藏").unwrap();
-    open_actions(&mut app, "copied in another app", "取消收藏");
-    app.press("删除").unwrap();
+    // The second sheet offers 取消收藏: the first one's 收藏 took.
+    choose_action(&mut app, "copied in another app", "收藏");
+    choose_action(&mut app, "copied in another app", "取消收藏");
+    choose_action(&mut app, "copied in another app", "删除");
     app.wait_for_gone("copied in another app", common::SLOW)
         .unwrap();
 
     // A dialog moves up out of the software keyboard's way.
     copy_elsewhere(&mut app, "with a note");
     wait(&mut app, "with a note");
-    open_actions(&mut app, "with a note", "备注");
-    app.press("备注").unwrap();
+    choose_action(&mut app, "with a note", "备注");
     wait(&mut app, "输入备注内容…");
     let keyboard = 380.0;
     app.set_environment("the keyboard shows", |e| {
