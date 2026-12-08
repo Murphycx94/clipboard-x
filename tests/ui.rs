@@ -11,6 +11,9 @@ use nsh_core::platform::{Idiom, Os};
 use nsh_engine::EngineConfig;
 use nsh_testing::Headless;
 
+mod common;
+use common::answer_alert;
+
 const WAIT: Duration = Duration::from_secs(5);
 
 /// A host's window: what it was told about screen captures.
@@ -126,10 +129,12 @@ fn browsing_searching_and_clearing_history() {
     // Settings: clearing keeps the favorites.
     app.press("label:设置").unwrap();
     app.wait_for("全局唤出快捷键").unwrap();
-    app.press("立即清除").unwrap();
-    app.wait_for("将删除所有未收藏的历史记录，此操作不可撤销。")
-        .unwrap();
-    app.press("确认清除").unwrap();
+    // The system's alert asks first: 取消 keeps everything.
+    const CLEAR_MESSAGE: &str = "将删除所有未收藏的历史记录，此操作不可撤销。";
+    answer_alert(&mut app, "立即清除", CLEAR_MESSAGE, "取消");
+    assert!(!services().db().archive_groups().unwrap().is_empty());
+    assert!(!app.shows("已清除 3 条历史记录"));
+    answer_alert(&mut app, "立即清除", CLEAR_MESSAGE, "清除");
     app.wait_for("已清除 3 条历史记录").unwrap();
     assert_eq!(services().db().today_items().unwrap().len(), 1);
     assert!(services().db().archive_groups().unwrap().is_empty());

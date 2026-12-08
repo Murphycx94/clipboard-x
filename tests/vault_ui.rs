@@ -9,7 +9,7 @@ use nsh_engine::EngineConfig;
 use nsh_testing::Headless;
 
 mod common;
-use common::{SLOW, fill_checks, shown_phrase, wait};
+use common::{SLOW, answer_alert, fill_checks, shown_phrase, wait};
 
 const MASTER: &str = "correct horse battery";
 const NEW_MASTER: &str = "a brand new master pass";
@@ -125,9 +125,7 @@ fn vault_setup_entries_lock_and_unlock() {
         app.screen().input_text("id:vault-password-field").unwrap(),
         Some("hunter2-secret")
     );
-    app.press("删除").unwrap();
-    wait(&mut app, "删除后无法恢复。");
-    app.press("删除").unwrap();
+    answer_alert(&mut app, "删除", "删除后无法恢复。", "删除");
     wait(&mut app, "还没有保存任何账号");
 
     // A new phrase from the settings, after three of its words and the

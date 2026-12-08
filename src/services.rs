@@ -281,10 +281,10 @@ impl Services {
         }
     }
 
-    /// A system prompt of ours is about to take the keyboard, until the
-    /// returned value is dropped: the window stays up meanwhile and takes
-    /// the keyboard back after.
-    fn system_prompt(&self) -> SystemPrompt<'_> {
+    /// A system prompt of ours (Touch ID, a system alert) is about to take
+    /// the keyboard, until the returned value is dropped: the window stays
+    /// up meanwhile and takes the keyboard back after.
+    pub fn system_prompt(&self) -> SystemPrompt<'_> {
         self.prompts.begin();
         SystemPrompt { services: self }
     }
@@ -578,7 +578,7 @@ impl Services {
 }
 
 /// A system prompt of ours, up until dropped.
-struct SystemPrompt<'a> {
+pub struct SystemPrompt<'a> {
     services: &'a Services,
 }
 

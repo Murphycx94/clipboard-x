@@ -10,6 +10,7 @@ use crate::vault::{Field, ImportMode, VaultEntry, VaultError, VaultStatus, now_m
 
 use super::super::mobile::biometric;
 use super::super::state::{AppState, DialogKind, Page, VaultPurpose};
+use super::super::widgets::confirm_destructive;
 
 const TOUCH_ID_REASON: &str = "解锁 ClipboardX 密码本";
 const BACKUP_FILE_NAME: &str = "ClipboardX.cxvault";
@@ -217,6 +218,17 @@ impl AppState {
             }
             Err(e) => self.error(e.to_string()),
         }
+    }
+
+    /// Asks the system to confirm deleting the entry being edited, then
+    /// deletes it.
+    pub fn confirm_vault_delete(self) {
+        confirm_destructive(
+            "删除这个账号？",
+            "删除后无法恢复。",
+            "删除",
+            move || self.vault_delete(),
+        );
     }
 
     pub fn vault_delete(self) {

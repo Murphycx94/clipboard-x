@@ -14,7 +14,7 @@ use super::super::icons::Icon;
 use super::super::mobile::device_name;
 use super::super::settings::{row, section};
 use super::super::state::{AppState, DialogKind, Page, SyncForm, SyncMode, VaultPurpose};
-use super::super::widgets::{Tone, field, modal, muted, text_button};
+use super::super::widgets::{Tone, confirm_destructive, field, modal, muted, text_button};
 
 fn no_client() -> VaultError {
     VaultError::Sync("未开启同步".into())
@@ -356,7 +356,14 @@ pub fn cloud_section(state: AppState) -> impl IntoElement {
                         Icon::Close,
                         "关闭云同步",
                         "本机密码本保留，服务器上的本设备被吊销",
-                        text_button("关闭", Tone::Danger, move || state.sync_stop()),
+                        text_button("关闭", Tone::Danger, move || {
+                            confirm_destructive(
+                                "关闭云同步？",
+                                "本机密码本保留；服务器上的本设备会被吊销，再同步需要重新加入。",
+                                "关闭云同步",
+                                move || state.sync_stop(),
+                            )
+                        }),
                     )
                     .into_element(),
                 ],
@@ -687,7 +694,13 @@ fn devices_dialog(state: AppState) -> impl IntoElement {
                         .child(text(seen).text_xs().text_color(muted)),
                 )
                 .child(text_button("吊销", Tone::Danger, move || {
-                    state.sync_revoke(device.with(|d| d.id.clone()))
+                    let id = device.with(|d| d.id.clone());
+                    confirm_destructive(
+                        "吊销这台设备？",
+                        "它将无法再同步，要再加入需要新的配对码。",
+                        "吊销",
+                        move || state.sync_revoke(id),
+                    )
                 }))
         },
     );

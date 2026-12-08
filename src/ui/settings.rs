@@ -13,7 +13,7 @@ use crate::vault::VaultStatus;
 use super::icons::{Icon, icon};
 use super::mobile::is_touch;
 use super::state::{AppState, DialogKind, Page, VaultPurpose};
-use super::widgets::{Tone, field, muted, segmented, text_button};
+use super::widgets::{Tone, confirm_destructive, field, muted, segmented, text_button};
 
 pub fn settings_page(state: AppState) -> impl IntoElement {
     scroll().flex_1().child(
@@ -58,7 +58,12 @@ pub fn settings_page(state: AppState) -> impl IntoElement {
                         "清除历史缓存",
                         "删除所有未收藏的历史记录",
                         text_button("立即清除", Tone::Danger, move || {
-                            state.dialog.set(Some(DialogKind::ConfirmClear))
+                            confirm_destructive(
+                                "清除历史记录？",
+                                "将删除所有未收藏的历史记录，此操作不可撤销。",
+                                "清除",
+                                move || state.clear_history(),
+                            )
                         }),
                     )
                     .into_element(),
