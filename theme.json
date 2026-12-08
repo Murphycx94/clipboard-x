@@ -22,7 +22,10 @@
       "ring": "#5b5bd6",
       "star": "#d99a00",
       "copied": "#e9e8fd",
-      "success": "#30a46c"
+      "success": "#30a46c",
+      "aurora-1": "#5b5bd6",
+      "aurora-2": "#14b8a6",
+      "aurora-3": "#d946ef"
     },
     "dark": {
       "background": "#1c1c1f",
@@ -43,7 +46,10 @@
       "ring": "#8e8ff6",
       "star": "#f5c542",
       "copied": "#2c2b52",
-      "success": "#3dd68c"
+      "success": "#3dd68c",
+      "aurora-1": "#7c7cf8",
+      "aurora-2": "#2dd4bf",
+      "aurora-3": "#c026d3"
     }
   }
 }

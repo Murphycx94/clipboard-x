@@ -50,7 +50,8 @@ pub fn item_row(
             } else if focused() || hovered() {
                 theme().accent
             } else {
-                theme().background
+                // Clear: the desktop's aurora shows through.
+                theme().background.opacity(0.0)
             }
         })
         .transition_colors()

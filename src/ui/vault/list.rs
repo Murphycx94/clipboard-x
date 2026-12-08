@@ -110,7 +110,8 @@ fn row(state: AppState, item: Memo<Option<EntrySummary>>, index: Memo<usize>) ->
             if focused() {
                 theme().accent
             } else {
-                theme().background
+                // Clear: the desktop's aurora shows through.
+                theme().background.opacity(0.0)
             }
         })
         .transition_colors()
