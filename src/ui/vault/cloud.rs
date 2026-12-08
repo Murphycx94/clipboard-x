@@ -12,7 +12,7 @@ use crate::vault::{VaultError, VaultStatus};
 
 use super::super::icons::Icon;
 use super::super::mobile::device_name;
-use super::super::settings::{row, section};
+use super::super::settings::{destructive_row, nav_row, row, section};
 use super::super::state::{AppState, DialogKind, Page, SyncForm, SyncMode, VaultPurpose};
 use super::super::widgets::{Tone, confirm_destructive, field, modal, muted, text_button};
 
@@ -329,41 +329,42 @@ pub fn cloud_section(state: AppState) -> impl IntoElement {
                         }))
                         .into_element(),
                     super::history::history_sync_row(state).into_element(),
-                    row(
+                    nav_row(
                         Icon::Key,
                         "添加设备",
                         "生成 10 分钟内有效的配对码",
-                        text_button("配对码", Tone::Plain, move || state.sync_pair()),
+                        || "",
+                        move || state.sync_pair(),
                     )
                     .into_element(),
-                    row(
+                    nav_row(
                         Icon::User,
                         "设备",
                         "查看或吊销已同步的设备",
-                        text_button("管理", Tone::Plain, move || state.sync_open_devices()),
+                        || "",
+                        move || state.sync_open_devices(),
                     )
                     .into_element(),
-                    row(
+                    nav_row(
                         Icon::Shield,
                         "秘密密钥",
                         "新设备首次解锁时需要（需主密码）",
-                        text_button("查看", Tone::Plain, move || {
-                            state.open_vault_password(VaultPurpose::RevealSecretKey)
-                        }),
+                        || "",
+                        move || state.open_vault_password(VaultPurpose::RevealSecretKey),
                     )
                     .into_element(),
-                    row(
+                    destructive_row(
                         Icon::Close,
                         "关闭云同步",
                         "本机密码本保留，服务器上的本设备被吊销",
-                        text_button("关闭", Tone::Danger, move || {
+                        move || {
                             confirm_destructive(
                                 "关闭云同步？",
                                 "本机密码本保留；服务器上的本设备会被吊销，再同步需要重新加入。",
                                 "关闭云同步",
                                 move || state.sync_stop(),
                             )
-                        }),
+                        },
                     )
                     .into_element(),
                 ],
