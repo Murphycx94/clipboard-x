@@ -1,6 +1,6 @@
-//! Phones (Android): the system tab bar in place of the desktop's page
-//! buttons and history/favorites switch, and which kind of device the UI
-//! is on. Decided by the running OS, not the build target, so the headless
+//! Phones (Android, iOS): the system tab bar in place of the desktop's
+//! page buttons and history/favorites switch, the titles of the system
+//! stack's pages, and which kind of device the UI is on. Decided by the running OS, not the build target, so the headless
 //! tests can run the phone layout.
 
 use nsh_base::{button, theme};
@@ -72,13 +72,23 @@ impl MobileTab {
     }
 
     fn item(self) -> TabBarItem {
-        let icon = match self {
+        TabBarItem::new(self.title()).icon(self.icon(os()))
+    }
+
+    /// The system's own icon on `os`: an SF Symbol on iOS, a drawable of
+    /// Android's elsewhere.
+    fn icon(self, os: Os) -> &'static str {
+        let ios = os == Os::Ios;
+        match self {
+            MobileTab::History if ios => "clock",
+            MobileTab::Favorites if ios => "star",
+            MobileTab::Vault if ios => "lock",
+            MobileTab::Settings if ios => "gearshape",
             MobileTab::History => "android:ic_menu_recent_history",
             MobileTab::Favorites => "android:btn_star_big_on",
             MobileTab::Vault => "android:ic_lock_lock",
             MobileTab::Settings => "android:ic_menu_preferences",
-        };
-        TabBarItem::new(self.title()).icon(icon)
+        }
     }
 
     /// The tab showing `page` (and the main page's `tab`): the archive is
@@ -180,5 +190,14 @@ mod tests {
         assert_eq!(device_name_on(Os::Ios), "我的 iPhone");
         assert_eq!(device_name_on(Os::MacOs), "我的 Mac");
         assert_eq!(device_name_on(Os::Windows), "我的电脑");
+    }
+
+    #[test]
+    fn each_tab_has_the_systems_own_icon() {
+        for tab in TABS {
+            assert!(!tab.icon(Os::Ios).contains(':'), "an SF Symbol: {tab:?}");
+            assert!(tab.icon(Os::Android).starts_with("android:"), "{tab:?}");
+        }
+        assert_eq!(MobileTab::Settings.icon(Os::Ios), "gearshape");
     }
 }
