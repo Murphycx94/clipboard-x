@@ -1,7 +1,7 @@
 {
   "name": "ClipboardX",
   "id": "com.clipboardx.app",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "build": 1,
   "rust": ".",
   "root": "App",
