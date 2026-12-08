@@ -1,6 +1,6 @@
 //! The settings page.
 
-use nsh_base::{SwitchElement, switch, theme};
+use nsh_base::{SwitchElement, button, switch, theme};
 use nsh_core::platform::Os;
 use nsh_core::prelude::*;
 
@@ -36,35 +36,32 @@ pub fn settings_page(state: AppState) -> impl IntoElement {
                         ),
                     )
                     .into_element(),
-                    row(
+                    nav_row(
                         Icon::Send,
                         "Telegram Bot",
                         "收藏变化时同步到 Telegram",
-                        text_button(
-                            move || {
-                                if state.settings.with(|s| s.telegram_configured()) {
-                                    "已配置"
-                                } else {
-                                    "设置"
-                                }
-                            },
-                            Tone::Plain,
-                            move || state.dialog.set(Some(DialogKind::Telegram)),
-                        ),
+                        move || {
+                            if state.settings.with(|s| s.telegram_configured()) {
+                                "已配置"
+                            } else {
+                                "未配置"
+                            }
+                        },
+                        move || state.dialog.set(Some(DialogKind::Telegram)),
                     )
                     .into_element(),
-                    row(
+                    destructive_row(
                         Icon::Trash,
                         "清除历史缓存",
                         "删除所有未收藏的历史记录",
-                        text_button("立即清除", Tone::Danger, move || {
+                        move || {
                             confirm_destructive(
                                 "清除历史记录？",
                                 "将删除所有未收藏的历史记录，此操作不可撤销。",
                                 "清除",
                                 move || state.clear_history(),
                             )
-                        }),
+                        },
                     )
                     .into_element(),
                 ],
@@ -248,20 +245,19 @@ fn vault_section(state: AppState) -> impl IntoElement {
             );
         }
         rows.extend([
-            row(
+            nav_row(
                 Icon::Key,
                 "修改主密码",
                 "需要输入当前主密码",
-                text_button("修改", Tone::Plain, move || {
-                    state.open_vault_password(VaultPurpose::ChangePassword)
-                }),
+                || "",
+                move || state.open_vault_password(VaultPurpose::ChangePassword),
             )
             .into_element(),
             dynamic(move || {
                 // Read again when a dialog closes (one may have set it).
                 let _ = state.dialog.get();
                 let has = services().vault().has_recovery_phrase();
-                row(
+                nav_row(
                     Icon::Shield,
                     "恢复助记词",
                     if has {
@@ -269,11 +265,8 @@ fn vault_section(state: AppState) -> impl IntoElement {
                     } else {
                         "未设置：忘记主密码将无法找回密码本"
                     },
-                    text_button(
-                        if has { "重新生成" } else { "生成" },
-                        Tone::Plain,
-                        move || state.dialog.set(Some(DialogKind::VaultRecoveryPhrase)),
-                    ),
+                    move || if has { "重新生成" } else { "生成" },
+                    move || state.dialog.set(Some(DialogKind::VaultRecoveryPhrase)),
                 )
                 .into_element()
             })
@@ -297,13 +290,11 @@ fn vault_section(state: AppState) -> impl IntoElement {
                     })),
             )
             .into_element(),
-            row(
+            destructive_row(
                 Icon::Trash,
                 "重置密码本",
                 "删除全部账号和主密码",
-                text_button("重置", Tone::Danger, move || {
-                    state.dialog.set(Some(DialogKind::VaultReset))
-                }),
+                move || state.dialog.set(Some(DialogKind::VaultReset)),
             )
             .into_element(),
         ]);
@@ -313,13 +304,12 @@ fn vault_section(state: AppState) -> impl IntoElement {
         section(
             "密码本",
             vec![
-                row(
+                nav_row(
                     Icon::Key,
                     "密码本",
                     "尚未设置：用主密码加密保存账号和密码",
-                    text_button("去设置", Tone::Plain, move || {
-                        state.page.set(Page::Vault)
-                    }),
+                    || "去设置",
+                    move || state.page.set(Page::Vault),
                 )
                 .into_element(),
             ],
@@ -370,6 +360,64 @@ pub(super) fn row(
     description: impl IntoReactive<SharedString>,
     control: impl IntoElement,
 ) -> impl IntoElement {
+    row_tinted(
+        glyph,
+        title,
+        description,
+        || theme().card_foreground,
+        control,
+    )
+}
+
+/// A row that opens something (a dialog, a page) wherever it is pressed,
+/// as a system settings list's: `value` (what is set now) and a chevron at
+/// its end instead of a button.
+pub(super) fn nav_row(
+    glyph: Icon,
+    title: &'static str,
+    description: impl IntoReactive<SharedString>,
+    value: impl Fn() -> &'static str + 'static,
+    on_press: impl Fn() + 'static,
+) -> impl IntoElement {
+    let end = view()
+        .flex_row()
+        .items_center()
+        .gap(px(4.0))
+        .child(text(value).text_sm().text_color(muted))
+        .child(icon(Icon::ChevronRight, 14.0).text_color(muted));
+    pressable(row(glyph, title, description, end), on_press)
+}
+
+/// A row that destroys something, wherever it is pressed: its title in
+/// red, as a system settings list's (what it does asks first).
+pub(super) fn destructive_row(
+    glyph: Icon,
+    title: &'static str,
+    description: impl IntoReactive<SharedString>,
+    on_press: impl Fn() + 'static,
+) -> impl IntoElement {
+    pressable(
+        row_tinted(glyph, title, description, || theme().destructive, view()),
+        on_press,
+    )
+}
+
+fn pressable(content: impl IntoElement, on_press: impl Fn() + 'static) -> impl IntoElement {
+    button()
+        .on_press(on_press)
+        .cursor_pointer()
+        .hover(|s| s.bg(move || theme().accent))
+        .active(|s| s.bg(move || theme().accent))
+        .child(content)
+}
+
+fn row_tinted(
+    glyph: Icon,
+    title: &'static str,
+    description: impl IntoReactive<SharedString>,
+    tint: fn() -> AdaptiveColor,
+    control: impl IntoElement,
+) -> impl IntoElement {
     view()
         .flex_row()
         .items_center()
@@ -383,7 +431,7 @@ pub(super) fn row(
                 .items_center()
                 .justify_center()
                 .bg(move || theme().muted)
-                .child(icon(glyph, 15.0).text_color(move || theme().foreground)),
+                .child(icon(glyph, 15.0).text_color(tint)),
         )
         .child(
             view()
@@ -394,7 +442,7 @@ pub(super) fn row(
                     text(title)
                         .text_sm()
                         .font_weight(FontWeight::MEDIUM)
-                        .text_color(move || theme().card_foreground),
+                        .text_color(tint),
                 )
                 .child(
                     text(description)

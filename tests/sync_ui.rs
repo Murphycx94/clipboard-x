@@ -108,9 +108,9 @@ fn sync_is_turned_on_from_the_settings() {
 
     // Turning it off asks the system first: 取消 keeps it on.
     const STOP_MESSAGE: &str = "本机密码本保留；服务器上的本设备会被吊销，再同步需要重新加入。";
-    common::answer_alert(&mut app, "关闭", STOP_MESSAGE, "取消");
+    common::answer_alert(&mut app, "关闭云同步", STOP_MESSAGE, "取消");
     assert!(services().vault().sync_state().unwrap().is_some());
-    common::answer_alert(&mut app, "关闭", STOP_MESSAGE, "关闭云同步");
+    common::answer_alert(&mut app, "关闭云同步", STOP_MESSAGE, "关闭云同步");
     wait(&mut app, "开启");
     assert!(services().vault().sync_state().unwrap().is_none());
 }

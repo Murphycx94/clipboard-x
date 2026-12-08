@@ -131,10 +131,10 @@ fn browsing_searching_and_clearing_history() {
     app.wait_for("全局唤出快捷键").unwrap();
     // The system's alert asks first: 取消 keeps everything.
     const CLEAR_MESSAGE: &str = "将删除所有未收藏的历史记录，此操作不可撤销。";
-    answer_alert(&mut app, "立即清除", CLEAR_MESSAGE, "取消");
+    answer_alert(&mut app, "清除历史缓存", CLEAR_MESSAGE, "取消");
     assert!(!services().db().archive_groups().unwrap().is_empty());
     assert!(!app.shows("已清除 3 条历史记录"));
-    answer_alert(&mut app, "立即清除", CLEAR_MESSAGE, "清除");
+    answer_alert(&mut app, "清除历史缓存", CLEAR_MESSAGE, "清除");
     app.wait_for("已清除 3 条历史记录").unwrap();
     assert_eq!(services().db().today_items().unwrap().len(), 1);
     assert!(services().db().archive_groups().unwrap().is_empty());
