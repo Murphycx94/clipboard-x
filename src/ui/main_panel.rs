@@ -3,11 +3,12 @@
 use nsh_base::{button, theme};
 use nsh_core::prelude::*;
 
+use super::effects::{glass, glow_frame, liquid_switch};
 use super::icons::{Icon, icon};
 use super::item_row::{RowPlace, item_row};
 use super::mobile::is_touch;
 use super::state::{AppState, Tab};
-use super::widgets::{empty_state, field, hint, muted, segmented};
+use super::widgets::{empty_state, field, hint, muted};
 
 pub fn main_panel(state: AppState) -> impl IntoElement {
     view()
@@ -21,28 +22,45 @@ pub fn main_panel(state: AppState) -> impl IntoElement {
 /// switches) and the search.
 fn toolbar(state: AppState) -> impl IntoElement {
     let touch = is_touch();
-    view()
+    let bar = view()
         .flex_row()
         .items_center()
         .gap(px(10.0))
         .px(px(14.0))
         .py(px(10.0))
         .border_b_1()
-        .border_color(move || theme().border)
-        .child(when(
-            move || !touch,
-            move || {
-                segmented(
-                    vec![(Tab::History, "今日历史"), (Tab::Favorites, "收藏夹")],
-                    move || state.tab.get(),
-                    move |tab| state.set_tab(tab),
-                )
-            },
-        ))
-        .child(search_field(state, touch))
+        .border_color(move || theme().border);
+    // The desktop's bar is glass over the aurora; a phone's is plain.
+    let bar = if touch { bar } else { glass(bar) };
+    bar.child(when(
+        move || !touch,
+        move || {
+            liquid_switch(
+                vec![(Tab::History, "今日历史"), (Tab::Favorites, "收藏夹")],
+                move || state.tab.get(),
+                move |tab| state.set_tab(tab),
+            )
+        },
+    ))
+    .child(search_field(state, touch))
 }
 
-fn search_field(state: AppState, touch: bool) -> impl IntoElement {
+/// The search field's corner radius ([`field`]'s).
+const SEARCH_RADIUS: f32 = 7.0;
+
+/// The search field; on the desktops in a ring a light runs around while
+/// it has the keyboard.
+fn search_field(state: AppState, touch: bool) -> AnyElement {
+    let focused = signal(false);
+    let input = search_input(state, touch, focused);
+    if touch {
+        input.into_element()
+    } else {
+        glow_frame(move || focused.get(), SEARCH_RADIUS, input).into_element()
+    }
+}
+
+fn search_input(state: AppState, touch: bool, focused: Signal<bool>) -> impl IntoElement {
     let images_only = move || state.images_only.get();
     view()
         .flex_1()
@@ -60,6 +78,8 @@ fn search_field(state: AppState, touch: bool) -> impl IntoElement {
                     state.query.set(q.to_owned());
                     state.focused.set(0);
                 })
+                .on_focus(move || focused.set(true))
+                .on_blur(move || focused.set(false))
                 .placeholder("搜索…")
                 .return_key_type(ReturnKeyType::Search)
                 .submit_behavior(SubmitBehavior::Submit)

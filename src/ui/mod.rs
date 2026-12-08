@@ -2,6 +2,7 @@
 
 mod archive;
 mod dialogs;
+mod effects;
 mod foreground;
 mod header;
 mod icons;
@@ -52,7 +53,9 @@ pub fn App() -> impl IntoElement {
     let root = if touch {
         root.child(phone_pages(state)).child(mobile::tab_bar(state))
     } else {
-        root.child(header::header(state))
+        // Behind everything, in the room the bars and lists leave clear.
+        root.child(effects::aurora())
+            .child(header::header(state))
             .child(storage_banner())
             .child(desktop_pages(state))
             .child(keys::list_keys(state))

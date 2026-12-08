@@ -5,13 +5,14 @@
 use nsh_base::{theme, tooltip};
 use nsh_core::prelude::*;
 
+use super::effects::{glass, magnetic};
 use super::icons::{Icon, icon};
 use super::state::{AppState, Page};
 use super::update::{button_label, release_hint, updating};
 use super::widgets::{Tone, icon_button, muted, text_button};
 
 pub fn header(state: AppState) -> impl IntoElement {
-    view()
+    glass(view())
         .flex_row()
         .items_center()
         .justify_between()
@@ -122,25 +123,28 @@ fn page_buttons(state: AppState) -> impl IntoElement {
         .items_center()
         .gap(px(2.0))
         .window_drag(false)
-        .child(icon_button(
+        .child(magnetic(icon_button(
             Icon::Key,
             "密码本",
             page_tint(Page::Vault),
             move || state.toggle_page(Page::Vault),
-        ))
-        .child(icon_button(
+        )))
+        .child(magnetic(icon_button(
             Icon::Archive,
             "历史归档",
             page_tint(Page::Archive),
             move || state.toggle_page(Page::Archive),
-        ))
-        .child(icon_button(
+        )))
+        .child(magnetic(icon_button(
             Icon::Settings,
             "设置",
             page_tint(Page::Settings),
             move || state.toggle_page(Page::Settings),
-        ))
-        .child(icon_button(Icon::Close, "关闭 (Esc)", muted, move || {
-            state.close_window()
-        }))
+        )))
+        .child(magnetic(icon_button(
+            Icon::Close,
+            "关闭 (Esc)",
+            muted,
+            move || state.close_window(),
+        )))
 }
