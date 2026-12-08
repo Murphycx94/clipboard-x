@@ -4,7 +4,8 @@
 
 use std::time::Duration;
 
-use nsh_testing::Headless;
+use nsh_core::DialogButtonStyle;
+use nsh_testing::{DialogAnswer, Headless};
 
 /// Argon2id with 64 MiB takes a moment.
 pub const SLOW: Duration = Duration::from_secs(30);
@@ -53,6 +54,36 @@ pub fn fill_checks(app: &mut Headless, words: &[String], wrong: bool) {
         app.clear(&field).unwrap();
         app.type_text(&field, word).unwrap();
     }
+}
+
+/// Presses `target`, checks the system alert it shows says `message` and
+/// offers 取消, then answers it with `button`.
+pub fn answer_alert(app: &mut Headless, target: &str, message: &str, button: &str) {
+    app.answer_dialogs_myself();
+    app.press(target).unwrap();
+    let dialog = app
+        .pending_dialog()
+        .unwrap_or_else(|| panic!("no alert after pressing {target:?}"));
+    assert_eq!(dialog.message.as_deref(), Some(message));
+    let role = |text: &str| {
+        dialog
+            .buttons
+            .iter()
+            .find(|b| b.text == text)
+            .map(|b| b.style)
+    };
+    assert_eq!(role("取消"), Some(DialogButtonStyle::Cancel), "{dialog:?}");
+    assert_eq!(
+        dialog
+            .buttons
+            .iter()
+            .filter(|b| b.style == DialogButtonStyle::Destructive)
+            .count(),
+        1,
+        "{dialog:?}"
+    );
+    app.answer_dialog(DialogAnswer::Press(button.into()))
+        .unwrap();
 }
 
 /// Creates the vault from its page with `master`; the phrase it showed.

@@ -8,7 +8,7 @@ use crate::vault::VaultEntry;
 use crate::vault::generator::{GeneratorOptions, generate};
 
 use super::super::icons::Icon;
-use super::super::state::{AppState, DialogKind};
+use super::super::state::AppState;
 use super::super::widgets::{
     Tone, field, icon_button, modal, muted, segmented, submit_with_mod_enter, text_button,
 };
@@ -194,9 +194,7 @@ pub fn editor_dialog(state: AppState) -> impl IntoElement {
                 .child(when(
                     move || existing,
                     move || {
-                        text_button("删除", Tone::Danger, move || {
-                            state.dialog.set(Some(DialogKind::VaultConfirmDelete))
-                        })
+                        text_button("删除", Tone::Danger, move || state.confirm_vault_delete())
                     },
                 ))
                 .child(view().flex_1())

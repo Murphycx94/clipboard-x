@@ -118,9 +118,7 @@ fn row(state: AppState, item: Memo<Option<EntrySummary>>, index: Memo<usize>) ->
         .on_press(move || {
             state.vault_editing.set(Some(id()));
             if corrupt() {
-                state
-                    .dialog
-                    .set(Some(super::super::state::DialogKind::VaultConfirmDelete));
+                state.confirm_vault_delete();
             } else {
                 state.open_vault_editor(Some(id()));
             }

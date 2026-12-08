@@ -41,9 +41,7 @@ pub enum DialogKind {
     Image,
     Telegram,
     Logs,
-    ConfirmClear,
     VaultEditor,
-    VaultConfirmDelete,
     VaultPassword,
     VaultReset,
     /// Setting a new recovery phrase (it shows the phrase).
@@ -60,10 +58,7 @@ pub enum DialogKind {
 impl DialogKind {
     /// Dialogs that show entries' data, closed when the vault locks.
     pub fn is_vault(self) -> bool {
-        matches!(
-            self,
-            DialogKind::VaultEditor | DialogKind::VaultConfirmDelete | DialogKind::SyncSecretKey
-        )
+        matches!(self, DialogKind::VaultEditor | DialogKind::SyncSecretKey)
     }
 
     /// Dialogs that go when an unlocked vault locks: with those of

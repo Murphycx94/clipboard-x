@@ -157,6 +157,40 @@ pub fn text_button(
 /// The element `nsh_base::button()` makes.
 pub type ButtonBuilder = nsh_base::ButtonElement;
 
+/// What the confirmation's red button reports.
+const CONFIRM: &str = "confirm";
+
+/// Asks the system to confirm something that cannot be undone, in its own
+/// alert (NSAlert, a Windows task dialog, Android's AlertDialog,
+/// UIAlertController): its Cancel, its red button for `action`. Runs
+/// `then` once the user chose `action`.
+///
+/// The window keeps its place meanwhile: the alert takes the keyboard from
+/// it, which would otherwise hide a window that hides on blur.
+pub fn confirm_destructive(
+    title: &'static str,
+    message: impl Into<SharedString>,
+    action: &'static str,
+    then: impl FnOnce() + 'static,
+) {
+    let prompt = crate::services::services().system_prompt();
+    let answer = nsh_base::alert_dialog()
+        .title(title)
+        .description(message)
+        .cancel("cancel", "取消")
+        .destructive(CONFIRM, action)
+        .show();
+    spawn(async move {
+        let answer = answer.await;
+        drop(prompt);
+        match answer {
+            Ok(r) if r.action.as_deref() == Some(CONFIRM) => then(),
+            Ok(_) => {}
+            Err(e) => log::error!("cannot show the confirmation {title:?}: {e}"),
+        }
+    });
+}
+
 /// A text field in the app's look.
 /// Submits the open form with ⌘↩ (Ctrl+Enter elsewhere), from any field,
 /// a multi-line one too: bound while the calling component lives.

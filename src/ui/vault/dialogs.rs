@@ -20,9 +20,6 @@ pub fn vault_dialogs(state: AppState) -> impl IntoElement {
         .child(when(is(DialogKind::VaultEditor), move || {
             editor_dialog(state)
         }))
-        .child(when(is(DialogKind::VaultConfirmDelete), move || {
-            delete_dialog(state)
-        }))
         .child(when(is(DialogKind::VaultPassword), move || {
             password_dialog(state)
         }))
@@ -48,20 +45,6 @@ fn footer(confirm: impl IntoElement, state: AppState) -> impl IntoElement {
             state.dialog.set(None)
         }))
         .child(confirm)
-}
-
-fn delete_dialog(state: AppState) -> impl IntoElement {
-    let content = view()
-        .child(
-            text("删除后无法恢复。")
-                .text_sm()
-                .text_color(move || theme().foreground),
-        )
-        .child(footer(
-            text_button("删除", Tone::Danger, move || state.vault_delete()),
-            state,
-        ));
-    modal(state, "删除这个账号？", 300.0, content)
 }
 
 fn secret_field(value: Signal<String>, id: &str, placeholder: &'static str) -> Input {

@@ -20,9 +20,6 @@ pub fn dialogs(state: AppState) -> impl IntoElement {
             telegram_dialog(state)
         }))
         .child(when(is(DialogKind::Logs), move || logs_dialog(state)))
-        .child(when(is(DialogKind::ConfirmClear), move || {
-            confirm_clear_dialog(state)
-        }))
         .child(super::vault::vault_dialogs(state))
 }
 
@@ -202,18 +199,4 @@ fn logs_dialog(state: AppState) -> impl IntoElement {
                 })),
         );
     modal(state, "同步日志", 380.0, content)
-}
-
-fn confirm_clear_dialog(state: AppState) -> impl IntoElement {
-    let content = view()
-        .child(
-            text("将删除所有未收藏的历史记录，此操作不可撤销。")
-                .text_sm()
-                .text_color(move || theme().foreground),
-        )
-        .child(buttons(vec![
-            text_button("取消", Tone::Plain, move || state.dialog.set(None)).into_element(),
-            text_button("确认清除", Tone::Danger, move || state.clear_history()).into_element(),
-        ]));
-    modal(state, "清除历史记录", 320.0, content)
 }
