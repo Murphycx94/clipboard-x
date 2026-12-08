@@ -3,10 +3,12 @@
 //! is on. Decided by the running OS, not the build target, so the headless
 //! tests can run the phone layout.
 
+use nsh_base::{button, theme};
 use nsh_core::mobile::{TabBarItem, tab_bar as system_tab_bar};
 use nsh_core::platform::Os;
 use nsh_core::prelude::*;
 
+use super::icons::{Icon, icon};
 use super::state::{AppState, Page, Tab};
 
 /// Whether the UI is on a touch screen with the system's own navigation
@@ -60,14 +62,23 @@ enum MobileTab {
 }
 
 impl MobileTab {
+    fn title(self) -> &'static str {
+        match self {
+            MobileTab::History => "历史",
+            MobileTab::Favorites => "收藏",
+            MobileTab::Vault => "密码本",
+            MobileTab::Settings => "设置",
+        }
+    }
+
     fn item(self) -> TabBarItem {
-        let (title, icon) = match self {
-            MobileTab::History => ("历史", "android:ic_menu_recent_history"),
-            MobileTab::Favorites => ("收藏", "android:btn_star_big_on"),
-            MobileTab::Vault => ("密码本", "android:ic_lock_lock"),
-            MobileTab::Settings => ("设置", "android:ic_menu_preferences"),
+        let icon = match self {
+            MobileTab::History => "android:ic_menu_recent_history",
+            MobileTab::Favorites => "android:btn_star_big_on",
+            MobileTab::Vault => "android:ic_lock_lock",
+            MobileTab::Settings => "android:ic_menu_preferences",
         };
-        TabBarItem::new(title).icon(icon)
+        TabBarItem::new(self.title()).icon(icon)
     }
 
     /// The tab showing `page` (and the main page's `tab`): the archive is
@@ -98,6 +109,23 @@ impl MobileTab {
             MobileTab::Settings => state.page.set(Page::Settings),
         }
     }
+}
+
+/// The title of the stack's root page: its tab's, as the bar says it.
+pub fn title(page: Page, tab: Tab) -> &'static str {
+    MobileTab::of(page, tab).title()
+}
+
+/// The history page's header button to the archive, which the stack pushes.
+pub fn archive_button(state: AppState) -> impl IntoElement {
+    button()
+        .on_press(move || state.page.set(Page::Archive))
+        .accessibility_label("历史归档")
+        .items_center()
+        .justify_center()
+        .size(px(40.0))
+        .active(|s| s.opacity(0.6))
+        .child(icon(Icon::Archive, 20.0).text_color(move || theme().primary))
 }
 
 /// The system's tab bar at the bottom.

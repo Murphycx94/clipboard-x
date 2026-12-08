@@ -6,8 +6,8 @@ use nsh_core::prelude::*;
 use super::icons::{Icon, icon};
 use super::item_row::{RowPlace, item_row};
 use super::mobile::is_touch;
-use super::state::{AppState, Page, Tab};
-use super::widgets::{empty_state, field, hint, icon_button, muted, segmented};
+use super::state::{AppState, Tab};
+use super::widgets::{empty_state, field, hint, muted, segmented};
 
 pub fn main_panel(state: AppState) -> impl IntoElement {
     view()
@@ -18,8 +18,7 @@ pub fn main_panel(state: AppState) -> impl IntoElement {
 }
 
 /// The history/favorites switch (desktops: on a phone the system tab bar
-/// switches) and the search; on a phone the archive's button by the
-/// history's.
+/// switches) and the search.
 fn toolbar(state: AppState) -> impl IntoElement {
     let touch = is_touch();
     view()
@@ -41,14 +40,6 @@ fn toolbar(state: AppState) -> impl IntoElement {
             },
         ))
         .child(search_field(state, touch))
-        .child(when(
-            move || touch && state.tab.get() == Tab::History,
-            move || {
-                icon_button(Icon::Archive, "历史归档", muted, move || {
-                    state.page.set(Page::Archive)
-                })
-            },
-        ))
 }
 
 fn search_field(state: AppState, touch: bool) -> impl IntoElement {
