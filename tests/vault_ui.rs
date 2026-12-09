@@ -17,7 +17,7 @@ const NEW_MASTER: &str = "a brand new master pass";
 const LOCK_FOLLOWED: std::time::Duration = std::time::Duration::from_secs(5);
 
 fn start() -> Headless {
-    let mut config = EngineConfig::new(clipboardx::root());
+    let mut config = EngineConfig::new(clipboardx::windowed_root());
     config.environment.os = Os::MacOs;
     config.environment.idiom = Idiom::Desktop;
     config.viewport = Size {

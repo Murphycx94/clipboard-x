@@ -16,8 +16,8 @@ name = "clipboardx"
 path = "src/main.rs"
 
 [dependencies]
-nsh-core = "0.5.0"
-nsh-base = "0.5.0"
+nsh-core = "0.8.1"
+nsh-base = "0.8.1"
 log = "0.4.35"
 serde_json = "1.0.154"
 sha2 = "0.11.1"
@@ -66,7 +66,7 @@ webpki-root-certs = "1.0.11"
 [target.'cfg(target_os = "macos")'.dependencies]
 block2 = "0.6.2"
 dispatch2 = "0.3.1"
-nsh-platform-macos = { version = "0.5.0", default-features = false }
+nsh-platform-macos = { version = "0.8.1", default-features = false }
 objc2 = "0.6.5"
 objc2-app-kit = "0.3.2"
 objc2-foundation = "0.3.2"
@@ -74,13 +74,13 @@ objc2-local-authentication = "0.3.2"
 security-framework = "3.7.0"
 
 [target.'cfg(target_os = "linux")'.dependencies]
-nsh-platform-linux = { version = "0.5.0", default-features = false }
+nsh-platform-linux = { version = "0.8.1", default-features = false }
 
 # The Windows host's panel, the sealed key files (DPAPI), Windows Hello and
 # the clipboard's formats. `windows` is NSH's own version, with the
 # features the host adds to it.
 [target.'cfg(target_os = "windows")'.dependencies]
-nsh-platform-windows = { version = "0.5.0", default-features = false }
+nsh-platform-windows = { version = "0.8.1", default-features = false }
 clipboard-win = "5.4"
 windows-future = "0.3"
 windows = { version = "0.62", features = [
@@ -107,8 +107,8 @@ winresource = "0.1"
 
 [dev-dependencies]
 clipboardx-sync-server = { path = "server" }
-nsh-engine = "0.5.0"
-nsh-testing = "0.5.0"
+nsh-engine = "0.8.1"
+nsh-testing = "0.8.1"
 tempfile = "3.27.0"
 tokio = { version = "1.54.1", features = ["rt-multi-thread", "net", "macros"] }
 # Android's dependency, here for the test of its HTTP client (src/net.rs).

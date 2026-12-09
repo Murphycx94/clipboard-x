@@ -47,7 +47,7 @@ fn run() -> ExitCode {
     use nsh_platform_linux as platform;
 
     platform::run_app(
-        platform::AppSource::Rust(clipboardx::root()),
+        platform::AppSource::Rust(clipboardx::windowed_root()),
         platform::AppOptions {
             title: "ClipboardX".to_owned(),
             app_id: clipboardx::services::APP_ID.to_owned(),

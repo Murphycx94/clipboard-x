@@ -30,15 +30,16 @@ pub mod vault;
 use nsh_core::element::Root;
 use nsh_core::prelude::*;
 
-pub use ui::App;
+pub use ui::{App, AppWindow};
 
 /// The app's look (`nsh.json` `"theme"`).
 pub const THEME_JSON: &str = include_str!("../theme.json");
 
-/// The app's UI set (`nsh.json` `"rust"`).
+/// The app's UI set (`nsh.json` `"rust"`; its `"root"` is [`AppWindow`]).
 #[native_module("clipboardx/native")]
 fn native(registry: &mut Registry) {
     registry.register::<App>();
+    registry.register::<AppWindow>();
 }
 
 /// What comes before the UI on every platform, once: the data directory
@@ -56,9 +57,20 @@ pub fn startup() {
     });
 }
 
-/// The root a host mounts: [`App`] with the app's id and theme.
+/// The root the macOS and Windows panels mount in their own window: [`App`]
+/// with the app's id and theme.
 pub fn root() -> Root {
-    let root = Root::of::<App>().app_id(services::APP_ID);
+    with_app_settings(Root::of::<App>())
+}
+
+/// The root of NSH's standard desktop runner (Linux, the headless tests):
+/// [`AppWindow`], which declares its window, with the app's id and theme.
+pub fn windowed_root() -> Root {
+    with_app_settings(Root::of::<AppWindow>())
+}
+
+fn with_app_settings(root: Root) -> Root {
+    let root = root.app_id(services::APP_ID);
     match nsh_base::theme_overrides(THEME_JSON) {
         Ok(tokens) => root.tokens(tokens),
         Err(e) => {

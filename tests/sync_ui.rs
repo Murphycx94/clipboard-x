@@ -29,7 +29,7 @@ fn start_server() -> (String, String) {
 }
 
 fn start_app() -> Headless {
-    let mut config = EngineConfig::new(clipboardx::root());
+    let mut config = EngineConfig::new(clipboardx::windowed_root());
     config.environment.os = Os::MacOs;
     config.environment.idiom = Idiom::Desktop;
     config.viewport = Size {

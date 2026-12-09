@@ -197,8 +197,9 @@ pub fn confirm_destructive(
 pub fn submit_with_mod_enter(submit: impl Fn() + 'static) {
     let options = KeyOptions {
         when: nsh_core::keymap::When::Always,
-        repeat: false,
-        pass_through: false,
+        // Over a multi-line field's own ⌘↩.
+        over_focused: nsh_core::keymap::OverFocused::Always,
+        ..KeyOptions::default()
     };
     on_key_with("mod+enter", options, move |_| submit());
 }
