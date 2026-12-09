@@ -24,7 +24,7 @@ fn seed() {
 }
 
 fn start() -> Headless {
-    let mut config = EngineConfig::new(clipboardx::root());
+    let mut config = EngineConfig::new(clipboardx::windowed_root());
     config.environment.os = Os::MacOs;
     config.environment.idiom = Idiom::Desktop;
     config.viewport = Size {
@@ -77,7 +77,9 @@ fn a_long_archived_day_renders_only_the_rows_near_the_viewport() {
     // Scrolled far down: the later rows come, the first ones go.
     app.scroll("id:archive", Points(100.0 * 50.0)).unwrap();
     app.wait_for("old 100").unwrap();
-    assert!(!app.shows("old 000"));
+    // The first rows went, but for those beside the header the press
+    // focused: NSH keeps the focused row and its neighbors.
+    assert!(!app.shows("old 010"));
     assert!(rendered_old_items(&app) < OLD_ITEMS / 4);
 
     // Closed again: the next day comes back up.

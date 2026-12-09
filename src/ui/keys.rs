@@ -6,23 +6,26 @@
 //! ([`list_keys`]): elsewhere (forms, dialogs) Tab moves the focus between
 //! fields and Enter submits, as they should.
 
-use nsh_core::keymap::When;
+use nsh_core::keymap::{OverFocused, When};
 use nsh_core::prelude::*;
 
 use crate::vault::{Field, VaultStatus};
 
 use super::state::{AppState, Page, Tab};
 
-/// Fires in text inputs too: the search field keeps the focus.
+/// Fires in text inputs too, before the input's own keys: the search field
+/// keeps the focus while Tab, ↑/↓ and Enter work the list.
 const ALWAYS: KeyOptions = KeyOptions {
+    scope: KeyScope::Window,
     when: When::Always,
     repeat: false,
     pass_through: false,
+    for_focus: false,
+    over_focused: OverFocused::Always,
 };
 const REPEATING: KeyOptions = KeyOptions {
-    when: When::Always,
     repeat: true,
-    pass_through: false,
+    ..ALWAYS
 };
 
 pub fn bind(state: AppState) {

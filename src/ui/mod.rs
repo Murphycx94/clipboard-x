@@ -17,6 +17,9 @@ mod vault;
 mod widgets;
 
 use nsh_base::{nav_page, nav_stack, theme};
+use nsh_core::Size;
+use nsh_core::element::desktop::window;
+use nsh_core::platform::Idiom;
 use nsh_core::prelude::*;
 
 use crate::services::services;
@@ -62,6 +65,27 @@ pub fn App() -> impl IntoElement {
     };
     root.child(widgets::toast_layer(state))
         .child(dialogs::dialogs(state))
+}
+
+/// The window [`AppWindow`] opens: the panel's size.
+const WINDOW_SIZE: (f32, f32) = (420.0, 600.0);
+
+/// [`App`] in a window of its own, for NSH's standard desktop runner
+/// (`nsh run`, Linux): it shows only the windows an app declares (window
+/// model v2), not the root's view. The macOS and Windows panels embed
+/// [`App`] in their own window instead. Off the desktops it is [`App`].
+#[component]
+pub fn AppWindow() -> impl IntoElement {
+    let app = || App::element(()).into_element();
+    if !os().is_desktop() || idiom() == Idiom::Terminal {
+        return app();
+    }
+    window()
+        .id("main")
+        .title("ClipboardX")
+        .default_size(Size::new(px(WINDOW_SIZE.0), px(WINDOW_SIZE.1)))
+        .content(app)
+        .into_element()
 }
 
 fn storage_banner() -> impl IntoElement {

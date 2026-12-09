@@ -51,7 +51,7 @@ fn seed() {
 }
 
 fn start() -> Headless {
-    let mut config = EngineConfig::new(clipboardx::root());
+    let mut config = EngineConfig::new(clipboardx::windowed_root());
     config.environment.os = Os::MacOs;
     config.environment.idiom = Idiom::Desktop;
     config.viewport = Size {
