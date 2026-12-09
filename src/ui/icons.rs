@@ -116,3 +116,52 @@ fn markup(icon: Icon) -> String {
 pub fn icon(icon: Icon, size: f32) -> Svg {
     svg(ImageSrc::svg_markup(&markup(icon))).size(px(size))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const ALL: [Icon; 26] = [
+        Icon::Logo,
+        Icon::Archive,
+        Icon::Settings,
+        Icon::Close,
+        Icon::Search,
+        Icon::Image,
+        Icon::Star,
+        Icon::StarFilled,
+        Icon::Edit,
+        Icon::Trash,
+        Icon::Check,
+        Icon::ChevronRight,
+        Icon::Keyboard,
+        Icon::Clock,
+        Icon::Contrast,
+        Icon::Eye,
+        Icon::Send,
+        Icon::Refresh,
+        Icon::Info,
+        Icon::Key,
+        Icon::Lock,
+        Icon::User,
+        Icon::Dice,
+        Icon::External,
+        Icon::EyeOff,
+        Icon::Shield,
+    ];
+
+    /// Every icon's markup draws. (Whether the app's own build has NSH's
+    /// `svg` renderer, Cargo.toml says: the tests always get it from
+    /// nsh-testing.)
+    #[test]
+    fn every_icon_draws_something() {
+        for icon in ALL {
+            let raster = nsh_core::svg::rasterize(markup(icon).as_bytes(), 48)
+                .unwrap_or_else(|e| panic!("{icon:?} is not drawn: {e:?}"));
+            assert!(
+                raster.pixels.chunks(4).any(|p| p[3] > 0),
+                "{icon:?} draws nothing"
+            );
+        }
+    }
+}
