@@ -16,6 +16,8 @@ use super::widgets::token;
 /// How strongly the aurora's colors show: subtle, so that text over it
 /// reads as on a plain background.
 const AURORA_ALPHA: f32 = 0.2;
+/// Where along the radial gradient a glow has faded out.
+const FADED_AT: f32 = 0.68;
 
 /// One soft field of color of the aurora: a radial gradient fading out,
 /// drifting back and forth between its place and `drift` away from it.
@@ -85,8 +87,12 @@ fn glow(glow: &Glow) -> impl IntoElement {
         .top(px(glow.top))
         .size(px(glow.size))
         .rounded_full()
+        // The gradient runs to the square's corner: gone before the disc's
+        // edge (at 1/√2 of it), so that no rim shows.
         .bg_radial()
         .gradient_from(move || token_color(token).opacity(AURORA_ALPHA))
+        .gradient_via(move || token_color(token).opacity(0.0))
+        .gradient_via_position(Percentage(FADED_AT))
         .gradient_to(move || token_color(token).opacity(0.0))
         .bind_translate_x(&x)
         .bind_translate_y(&y)

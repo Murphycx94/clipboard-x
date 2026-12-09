@@ -16,7 +16,10 @@ name = "clipboardx"
 path = "src/main.rs"
 
 [dependencies]
-nsh-core = "0.8.1"
+# "svg": NSH draws SVG (all of the app's icons) only with it, a default of the
+# platform crates, which this app takes without their defaults. The tests
+# get it from nsh-testing anyway: they cannot tell when it is missing here.
+nsh-core = { version = "0.8.1", features = ["svg"] }
 nsh-base = "0.8.1"
 log = "0.4.35"
 serde_json = "1.0.154"
