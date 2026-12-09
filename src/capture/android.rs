@@ -43,7 +43,8 @@ pub fn copy_item(db: &Database, id: i64) -> Result<(), String> {
         .ok_or_else(|| "该条目已不存在".to_owned())?;
     match content {
         ItemContent::Text(text) => {
-            set_clipboard(text);
+            // The write happens either way; whether it took is not shown.
+            drop(set_clipboard(text));
             Ok(())
         }
         ItemContent::Image(_) => Err("安卓暂不支持复制图片".to_owned()),
