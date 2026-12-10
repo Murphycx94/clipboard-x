@@ -121,7 +121,7 @@ pub fn glass<S: Styled>(surface: S) -> S {
 /// How long the light takes around the field.
 const GLOW_TURN_MS: f32 = 2600.0;
 /// The ring's width around the field.
-const GLOW_WIDTH: f32 = 1.5;
+const GLOW_WIDTH: f32 = 1.0;
 /// Big enough for the turning gradient to cover a wide field's corners.
 const GLOW_SPAN: f32 = 900.0;
 

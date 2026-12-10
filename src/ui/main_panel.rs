@@ -62,6 +62,11 @@ fn search_field(state: AppState, touch: bool) -> AnyElement {
 
 fn search_input(state: AppState, touch: bool, focused: Signal<bool>) -> impl IntoElement {
     let images_only = move || state.images_only.get();
+    // On the desktops the flowing ring shows the focus: a colored border
+    // inside it would only thicken its edge.
+    let focus_border = move || {
+        if touch { theme().ring } else { theme().input }
+    };
     view()
         .flex_1()
         .flex_row()
@@ -78,6 +83,7 @@ fn search_input(state: AppState, touch: bool, focused: Signal<bool>) -> impl Int
                     state.query.set(q.to_owned());
                     state.focused.set(0);
                 })
+                .focus(move |s| s.border_color(focus_border))
                 .on_focus(move || focused.set(true))
                 .on_blur(move || focused.set(false))
                 .placeholder("搜索…")
